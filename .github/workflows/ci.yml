@@ -20,12 +20,15 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Node 24 LTS matches the Vercel production runtime. The repo pins no
       # engines field, so this workflow is the de facto version of record —
       # change both together if prod moves.
-      - uses: actions/setup-node@v4
+      #
+      # v7 of both actions runs natively on Node 24. v4 targeted Node 20 and
+      # was being force-run on 24 with a deprecation annotation on every run.
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -33,8 +36,8 @@ jobs:
       - name: Install
         run: npm ci
 
-      # Errors fail the run; warnings don't. `eslint` exits 0 on warnings by
-      # design — add `--max-warnings=0` here once the existing 3 are cleared.
+      # The --max-warnings=0 flag lives in the `lint` script, not here, so a
+      # local run fails the same way CI does. Warnings are now errors.
       - name: Lint
         run: npm run lint
 

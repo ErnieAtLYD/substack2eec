@@ -222,7 +222,9 @@ export default function ReviewForm() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          posts: posts.map(({ bodyText: _bt, bodyHtml: _bh, ...meta }) => meta),
+          // Strip the heavy fields — /api/propose-courses only needs metadata,
+          // and its Zod schema would drop them anyway.
+          posts: posts.map(({ bodyText, bodyHtml, ...meta }) => meta),
           lessonCount: 5,
         }),
       })
