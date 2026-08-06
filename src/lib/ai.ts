@@ -154,7 +154,7 @@ that together form the best EEC. The lessons array must be ordered by sequencePo
   const response = await getClient().messages.create({
     model: MODEL,
     max_tokens: 4096,
-    system: [{ type: 'text' as const, text: CURATION_SYSTEM, cache_control: { type: 'ephemeral' } as any }],
+    system: [{ type: 'text' as const, text: CURATION_SYSTEM, cache_control: { type: 'ephemeral' } }],
     tools: [buildCurationTool(lessonCount)],
     tool_choice: { type: 'tool', name: 'select_course_posts' },
     messages: [{ role: 'user', content: prompt }],
@@ -275,7 +275,7 @@ different audiences if possible. Minimal post overlap between candidates.`
   const response = await getClient().messages.create({
     model: MODEL,
     max_tokens: 8192,
-    system: [{ type: 'text' as const, text: PROPOSE_SYSTEM, cache_control: { type: 'ephemeral' } as any }],
+    system: [{ type: 'text' as const, text: PROPOSE_SYSTEM, cache_control: { type: 'ephemeral' } }],
     tools: [buildProposeCandidatesTool(lessonCount)],
     tool_choice: { type: 'tool', name: 'propose_course_candidates' },
     messages: [{ role: 'user', content: prompt }],
