@@ -1,8 +1,9 @@
 import { load } from 'cheerio'
-import { MAX_POST_WORDS } from '@/lib/limits'
+import { MAX_HTML_CHARS, MAX_POST_WORDS } from '@/lib/limits'
+import { safeSlice } from '@/lib/safe-string'
 
 // Re-export for back-compat with existing imports.
-export { MAX_POST_WORDS }
+export { MAX_HTML_CHARS, MAX_POST_WORDS }
 
 const NOISE_SELECTORS = [
   '.subscription-widget',
@@ -53,7 +54,12 @@ function collectText(node: DomNode, out: string[]): void {
 }
 
 export function extractTextFromHtml(html: string, options: ExtractTextOptions = {}): string {
-  const $ = load(html)
+  // Bound the payload before cheerio builds a DOM from it. substack.ts feeds
+  // this the raw `body_html` of any post whose URL a caller submits, so the
+  // input is attacker-sized, not trusted. safeSlice (not String.slice) so a
+  // cut landing inside a surrogate pair can't emit a lone high surrogate into
+  // the extracted text.
+  const $ = load(safeSlice(html, MAX_HTML_CHARS))
 
   $(NOISE_SELECTORS).remove()
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { extractTextFromHtml, truncateTextToWords, MAX_POST_WORDS } from '../html-text'
+import { extractTextFromHtml, truncateTextToWords, MAX_POST_WORDS, MAX_HTML_CHARS } from '../html-text'
 
 describe('extractTextFromHtml', () => {
   it('returns plain text for a short post unchanged', () => {
@@ -139,5 +139,54 @@ describe('truncateTextToWords', () => {
 
   it('handles empty input', () => {
     expect(truncateTextToWords('', 100)).toBe('')
+  })
+})
+
+describe('extractTextFromHtml — MAX_HTML_CHARS payload cap', () => {
+  // Guards the server-side fetch path: substack.ts hands us `body_html`
+  // verbatim for any post whose URL a caller submits, so an attacker can size
+  // this input by publishing a huge post on their own Substack.
+  it('does not hand cheerio more than MAX_HTML_CHARS', () => {
+    // The padding is an HTML *comment*, not text: it inflates the byte length
+    // past the cap while contributing zero words, so MAX_POST_WORDS can't fire
+    // and the HTML cap is the only thing that can drop BEYOND_THE_CAP. (A
+    // text-node filler makes this test pass even with the cap removed.)
+    const pad = '<!--' + 'x'.repeat(MAX_HTML_CHARS) + '-->'
+    const html = `<html><body><p>keep</p>${pad}<p>BEYOND_THE_CAP</p></body></html>`
+    expect(html.length).toBeGreaterThan(MAX_HTML_CHARS)
+
+    const out = extractTextFromHtml(html)
+    expect(out).toContain('keep')
+    expect(out).not.toContain('BEYOND_THE_CAP')
+    // Sanity: the word cap is genuinely not the mechanism under test here.
+    expect(out.split(/\s+/).length).toBeLessThan(MAX_POST_WORDS)
+  })
+
+  it('leaves a document under the cap byte-identical in output', () => {
+    const html = '<html><body><p>Small post.</p></body></html>'
+    expect(extractTextFromHtml(html)).toBe('Small post.')
+  })
+
+  it('never emits a lone high surrogate when the cut lands mid-pair', () => {
+    // '\u{1F600}' is a surrogate pair (2 UTF-16 units). Build a body whose
+    // MAX_HTML_CHARS boundary falls between the two halves.
+    const head = '<html><body><p>'
+    const pad = 'a'.repeat(MAX_HTML_CHARS - head.length - 1)
+    const html = `${head}${pad}\u{1F600}</p></body></html>`
+
+    const out = extractTextFromHtml(html)
+    for (const unit of out) {
+      const code = unit.charCodeAt(0)
+      if (code >= 0xD800 && code <= 0xDBFF) {
+        expect(unit.length).toBe(2) // paired, not orphaned
+      }
+    }
+    expect(out).not.toContain('�')
+  })
+
+  it('exposes the same cap the wire schema enforces', () => {
+    // Regression guard: html-text and SubstackPostSchema.bodyHtml must not
+    // drift apart — both read MAX_HTML_CHARS from src/lib/limits.ts.
+    expect(MAX_HTML_CHARS).toBe(500_000)
   })
 })

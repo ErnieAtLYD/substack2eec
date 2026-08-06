@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MAX_HTML_CHARS } from '@/lib/limits'
 
 export interface SubstackPost {
   title: string
@@ -52,7 +53,7 @@ export const SubstackPostInputSchema = SubstackPostBaseSchema
 // Full schema — what /api/fetch-posts returns. bodyHtml stays for the UI
 // preview path and any future renderers.
 export const SubstackPostSchema = SubstackPostBaseSchema.extend({
-  bodyHtml: z.string().max(500_000),
+  bodyHtml: z.string().max(MAX_HTML_CHARS),
 })
 
 export type CuratedLesson = z.infer<typeof CuratedLessonSchema>

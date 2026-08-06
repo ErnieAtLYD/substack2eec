@@ -16,6 +16,19 @@ export const MAX_BODY_CHARS = 30_000 as const
 // MAX_BODY_CHARS only fires for non-Latin / emoji-heavy content.
 export const MAX_POST_WORDS = 2500 as const
 
+// DoS bound on raw post HTML before it reaches cheerio's parser. Applies to
+// BOTH directions the HTML can arrive from:
+//   1. server-side fetch — src/lib/substack.ts passes Substack's
+//      `body_html` straight to extractTextFromHtml. That body is
+//      attacker-controllable: anyone can publish an arbitrarily large post on
+//      their own publication and submit that URL to /api/fetch-posts.
+//   2. the wire — SubstackPostSchema.bodyHtml (src/types/index.ts).
+// Both used to be unbounded / independently hardcoded; capping in one place
+// keeps them from drifting. Truncation is deliberate over rejection: cheerio
+// parses a truncated (unbalanced) document fine, and a giant post should still
+// yield a usable lesson rather than failing the whole fetch.
+export const MAX_HTML_CHARS = 500_000 as const
+
 // DoS bound on the SSE reassembly buffer in parseSSEStream: the largest
 // incomplete frame (no \n\n terminator yet) we will hold before concluding the
 // upstream /api/curate response is malformed (CDN error page, proxy, one giant
