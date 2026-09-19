@@ -99,12 +99,6 @@ export interface ProposeCoursesResponse {
   candidates: CuratedSelection[]
 }
 
-export interface ExportRequest {
-  lessons: GeneratedLesson[]
-  courseTitle?: string
-  courseDescription: string
-}
-
 // SSE event shapes emitted by /api/curate
 export type CurateSSEEvent =
   | { type: 'selection'; data: CuratedSelection }
